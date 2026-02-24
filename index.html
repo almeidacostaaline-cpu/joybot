@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>JoyBot • Totem</title>
+  <style>
+    :root { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+    body { margin:0; background:#f6f7fb; color:#111; }
+    .wrap { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; }
+    .card { width:min(980px, 100%); background:#fff; border-radius:20px; box-shadow:0 10px 30px rgba(0,0,0,.08); overflow:hidden; }
+    header { padding:22px 24px; background:linear-gradient(90deg,#eef2ff,#fef3c7); }
+    h1 { margin:0; font-size:28px; }
+    p { margin:6px 0 0; color:#333; }
+    main { padding:24px; }
+    .grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; }
+    .btn {
+      border:0; border-radius:18px; padding:18px 14px;
+      font-size:18px; background:#f3f4f6; cursor:pointer;
+      display:flex; align-items:center; gap:12px; justify-content:flex-start;
+      min-height:72px; touch-action:manipulation;
+    }
+    .emoji { font-size:28px; }
+    .btn:active { transform: scale(.99); }
+    .row { display:flex; gap:12px; flex-wrap:wrap; margin-top:18px; }
+    .cta {
+      border:0; border-radius:14px; padding:14px 16px; font-size:16px;
+      background:#111; color:#fff; cursor:pointer; min-width:180px;
+    }
+    .cta.alt { background:#e5e7eb; color:#111; }
+    .panel {
+      background:#f9fafb; border:1px solid #eef0f5; border-radius:18px;
+      padding:18px; margin-top:10px;
+    }
+    .big { font-size:22px; margin:0 0 8px; }
+    .muted { color:#555; font-size:14px; }
+    footer { padding:14px 24px; background:#f9fafb; color:#666; font-size:13px; display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+    input {
+      width:100%; padding:14px 14px; font-size:16px; border-radius:14px;
+      border:1px solid #d8dbe5; outline:none;
+    }
+    .hidden { display:none; }
+    @media (max-width: 700px){ .grid{ grid-template-columns:repeat(2,1fr);} h1{font-size:24px;} }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <header>
+        <h1>Como você está se sentindo hoje?</h1>
+        <p>Toque em uma emoção para receber uma mensagem e uma sugestão rápida.</p>
+      </header>
+
+      <main>
+        <!-- TELA 1 -->
+        <section id="screenSelect">
+          <div class="grid" id="emotionGrid"></div>
+          <p class="muted" style="margin-top:14px;">
+            Sem identificação • leva menos de 10 segundos.
+          </p>
+        </section>
+
+        <!-- TELA 2 -->
+        <section id="screenResult" class="hidden">
+          <div class="panel">
+            <p class="big" id="resultTitle"></p>
+            <p id="resultMsg" style="margin:0 0 10px; font-size:18px;"></p>
+            <p class="muted"><b>Ação sugerida:</b> <span id="resultAction"></span></p>
+          </div>
+
+          <div class="row">
+            <button class="cta" id="btnAnother">Quero outra dica</button>
+            <button class="cta alt" id="btnWin">Registrar pequena conquista</button>
+            <button class="cta alt" id="btnFinish">Finalizar</button>
+          </div>
+
+          <p class="muted" id="timerHint" style="margin-top:14px;"></p>
+        </section>
+
+        <!-- TELA 3 -->
+        <section id="screenWin" class="hidden">
+          <div class="panel">
+            <p class="big">Qual foi uma pequena conquista hoje?</p>
+            <p class="muted" style="margin-top:0;">Ex.: “Terminei uma tarefa difícil”, “Ajudei um colega”, “Cheguei no horário”.</p>
+            <div style="margin-top:12px;">
+              <input id="winInput" maxlength="120" placeholder="Digite em uma frase curta…" />
+            </div>
+          </div>
+
+          <div class="row">
+            <button class="cta" id="btnSaveWin">Registrar</button>
+            <button class="cta alt" id="btnBack">Voltar</button>
+          </div>
+        </section>
+
+        <!-- TELA THANKS -->
+        <section id="screenThanks" class="hidden">
+          <div class="panel">
+            <p class="big">Obrigado! 💙</p>
+            <p class="muted">Voltando ao início…</p>
+          </div>
+        </section>
+      </main>
+
+      <footer>
+        <span>JoyBot MVP • Laboratório Juventudes</span>
+        <span>Dica: F11 para tela cheia (modo totem)</span>
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    const data = [
+      { key:"alegria", label:"Alegria", emoji:"😄",
+        msgs:[
+          "Que bom te ver por aqui! Seu clima puxa o time pra cima.",
+          "Hoje é um ótimo dia pra avançar um passo de cada vez.",
+          "Sua energia faz diferença — vamos manter esse ritmo!"
+        ],
+        actions:[
+          "Compartilhe um elogio rápido com alguém do time.",
+          "Escolha 1 tarefa pequena e finalize em 15 minutos.",
+          "Faça 3 respirações profundas e comece pelo mais fácil."
+        ]
+      },
+      { key:"tranquilo", label:"Tranquilo", emoji:"🙂",
+        msgs:[
+          "Clareza e calma ajudam a fazer melhor.",
+          "Um dia estável é perfeito pra organizar prioridades."
+        ],
+        actions:[
+          "Liste 3 prioridades e comece pela primeira.",
+          "Tome água agora e ajuste sua postura por 30 segundos."
+        ]
+      },
+      { key:"cansado", label:"Cansado", emoji:"😴",
+        msgs:[
+          "Você não precisa fazer tudo — só o essencial bem feito.",
+          "Seu corpo tá pedindo cuidado. Vamos no passo possível."
+        ],
+        actions:[
+          "Pausa consciente: 1 minuto olhando para um ponto fixo e respirando.",
+          "Quebre a próxima tarefa em 2 passos pequenos."
+        ]
+      },
+      { key:"estressado", label:"Estressado", emoji:"😣",
+        msgs:[
+          "Respira. Você consegue retomar o controle em um passo.",
+          "Vamos diminuir a pressão e focar no que dá pra resolver agora."
+        ],
+        actions:[
+          "Faça a técnica 4-4-4: inspire 4s, segure 4s, solte 4s (3x).",
+          "Escolha 1 problema e escreva: ‘qual é o próximo passo possível?’"
+        ]
+      },
+      { key:"irritado", label:"Irritado", emoji:"😡",
+        msgs:[
+          "Entendo. Vamos transformar isso em ação objetiva.",
+          "Seu limite também importa. Ajuste o ritmo."
+        ],
+        actions:[
+          "Antes de responder alguém: conte 10 segundos e revise a frase.",
+          "Pausa rápida: alongue ombros e pescoço por 30 segundos."
+        ]
+      },
+      { key:"ansioso", label:"Ansioso", emoji:"😟",
+        msgs:[
+          "Você está aqui, agora. Um passo por vez.",
+          "Vamos reduzir o ‘barulho’ e dar foco ao próximo movimento."
+        ],
+        actions:[
+          "Regra do 1%: escolha uma ação mínima e faça agora.",
+          "Anote 1 preocupação e 1 coisa sob seu controle."
+        ]
+      }
+    ];
+
+    const $ = (id) => document.getElementById(id);
+    const screenSelect = $("screenSelect");
+    const screenResult = $("screenResult");
+    const screenWin = $("screenWin");
+    const screenThanks = $("screenThanks");
+
+    const grid = $("emotionGrid");
+    const resultTitle = $("resultTitle");
+    const resultMsg = $("resultMsg");
+    const resultAction = $("resultAction");
+    const timerHint = $("timerHint");
+
+    let current = null;
+    let idleTimer = null;
+
+    function show(el){
+      [screenSelect, screenResult, screenWin, screenThanks].forEach(s => s.classList.add("hidden"));
+      el.classList.remove("hidden");
+    }
+
+    function rand(arr){ return arr[Math.floor(Math.random() * arr.length)]; }
+
+    function resetIdle(seconds=20){
+      if(idleTimer) clearTimeout(idleTimer);
+      timerHint.textContent = `Voltando ao início em ${seconds}s se ninguém tocar…`;
+      const start = Date.now();
+      const tick = () => {
+        const left = seconds - Math.floor((Date.now()-start)/1000);
+        if(left <= 0) return;
+        timerHint.textContent = `Voltando ao início em ${left}s se ninguém tocar…`;
+        idleTimer = setTimeout(tick, 250);
+      };
+      idleTimer = setTimeout(() => { show(screenSelect); }, seconds*1000);
+      setTimeout(tick, 250);
+    }
+
+    function renderButtons(){
+      grid.innerHTML = "";
+      data.forEach(e => {
+        const b = document.createElement("button");
+        b.className = "btn";
+        b.innerHTML = `<span class="emoji">${e.emoji}</span><span>${e.label}</span>`;
+        b.onclick = () => {
+          current = e;
+          renderResult();
+        };
+        grid.appendChild(b);
+      });
+    }
+
+    function renderResult(){
+      if(!current) return;
+      resultTitle.textContent = `${current.emoji} ${current.label}`;
+      resultMsg.textContent = rand(current.msgs);
+      resultAction.textContent = rand(current.actions);
+      show(screenResult);
+      resetIdle(20);
+    }
+
+    $("btnAnother").onclick = () => renderResult();
+    $("btnFinish").onclick = () => show(screenSelect);
+
+    $("btnWin").onclick = () => { $("winInput").value = ""; show(screenWin); resetIdle(25); };
+    $("btnBack").onclick = () => show(screenResult);
+
+    $("btnSaveWin").onclick = () => {
+      // MVP didático: armazena localmente (sem internet)
+      const txt = $("winInput").value.trim();
+      if(txt){
+        const list = JSON.parse(localStorage.getItem("joybot_wins") || "[]");
+        list.push({ when: new Date().toISOString(), text: txt });
+        localStorage.setItem("joybot_wins", JSON.stringify(list));
+      }
+      show(screenThanks);
+      setTimeout(() => show(screenSelect), 1800);
+    };
+
+    // inicia
+    renderButtons();
+  </script>
+</body>
+</html>
